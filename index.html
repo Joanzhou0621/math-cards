@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>初中数学变式题卡与组卷工具</title>
+  <style>
+    :root {
+      --bg-app: #eef1f6;
+      --bg-panel: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #dce2ec;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent: #0f766e;
+      --accent-soft: #f0fdfa;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+      --shadow-paper: 0 10px 35px rgba(15, 23, 42, 0.12);
+      --radius: 10px;
+      --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+      --font-math: "Times New Roman", "Cambria Math", Georgia, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 数学公式混排样式 */
+    .math {
+      font-family: var(--font-math);
+      font-style: italic;
+      padding: 0 1px;
+    }
+    .math-rm {
+      font-family: var(--font-math);
+      font-style: normal;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      font-family: var(--font-math);
+      font-size: 0.86em;
+      line-height: 1.05;
+      margin: 0 2px;
+    }
+    .frac > span:first-child {
+      border-bottom: 1px solid currentColor;
+      padding: 0 3px 1px;
+    }
+    .frac > span:last-child {
+      padding: 1px 3px 0;
+    }
+
+    /* 顶部全局控制栏 */
+    .topbar {
+      height: 58px;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 16px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: #1e293b;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 12.5px;
+      padding: 5px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover {
+      color: #fff;
+    }
+
+    .seg-btn.active {
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(37, 99, 235, 0.4);
+    }
+
+    .top-btn {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .top-btn:hover {
+      background: #334155;
+      color: #fff;
+    }
+
+    .top-btn.active-toggle {
+      background: #0f766e;
+      border-color: #14b8a6;
+      color: #fff;
+    }
+
+    .btn-print {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border: 1px solid #60a5fa;
+      color: #fff;
+      font-weight: 600;
+      padding: 7px 15px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: inherit;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn-print:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.5);
+    }
+
+    .stat-pill {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #93c5fd;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    /* 主体左右分栏 */
+    .workspace {
+      display: grid;
+      grid-template-columns: 470px 1fr;
+      height: calc(100vh - 58px);
+      overflow: hidden;
+    }
+
+    /* 左侧题库栏 */
+    .left-pane {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .left-header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-panel);
+      flex-shrink: 0;
+    }
+
+    .left-header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .left-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn-new-q {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+
+    .btn-new-q:hover {
+      background: var(--primary-hover);
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+
+    .filter-chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .filter-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .bank-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: #f6f8fb;
+    }
+
+    .bank-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .bank-card:hover {
+      border-color: #93c5fd;
+      box-shadow: var(--shadow-md);
+    }
+
+    .bank-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .q-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .q-tag.grade {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .q-tag.custom {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .q-score-badge {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    .bank-stem {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+
+    .variant-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .var-pill {
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+
+    .var-pill:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .var-pill.active {
+      background: #eff6ff;
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .fig-preview-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .fig-preview-box svg,
+    .fig-preview-box img {
+      max-width: 100%;
+      width: 310px;
+      height: auto;
+      max-height: 205px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .fig-note {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #334155;
+      background: #f8fafc;
+      border-left: 3px solid var(--primary);
+      padding: 5px 9px;
+      width: 100%;
+      border-radius: 0 5px 5px 0;
+      line-height: 1.5;
+    }
+
+    .bank-card-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-add-paper {
+      flex: 1;
+      border: none;
+      background: #0f172a;
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+
+    .btn-add-paper:hover {
+      background: #1e293b;
+    }
+
+    .btn-add-paper.in-paper {
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #6ee7b7;
+    }
+
+    .btn-add-paper.in-paper:hover {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+
+    .btn-icon-del {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-muted);
+      padding: 7px 9px;
+      border-radius: 7px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-icon-del:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #fca5a5;
+    }
+
+    /* 右侧 A4 预览画布 */
+    .right-pane {
+      overflow-y: auto;
+      padding: 24px 28px 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #dfe5ee;
+    }
+
+    .a4-paper {
+      width: 100%;
+      max-width: 810px;
+      min-height: 1120px;
+      background: #ffffff;
+      box-shadow: var(--shadow-paper);
+      padding: 36px 44px 48px;
+      color: #000000;
+      border-radius: 3px;
+      position: relative;
+    }
+
+    /* 纸面可编辑标题区 */
+    .paper-header {
+      text-align: center;
+      border-bottom: 2px solid #000;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+
+    .editable-field {
+      outline: none;
+      border-radius: 4px;
+      transition: background 0.15s, box-shadow 0.15s;
+      cursor: text;
+    }
+
+    .editable-field:hover {
+      background: #f1f5f9;
+      box-shadow: 0 0 0 1px dashed #94a3b8;
+    }
+
+    .editable-field:focus {
+      background: #eff6ff;
+      box-shadow: 0 0 0 2px #3b82f6;
+    }
+
+    .paper-main-title {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin: 0 0 6px;
+      padding: 2px 8px;
+      display: inline-block;
+    }
+
+    .paper-sub-title {
+      font-size: 13.5px;
+      color: #334155;
+      margin: 0 0 8px;
+      padding: 2px 8px;
+    }
+
+    .paper-meta-bar {
+      font-size: 12.5px;
+      color: #1e293b;
+      padding: 3px 8px;
+      display: inline-block;
+    }
+
+    /* 试卷题目块 */
+    .paper-empty {
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 60px 24px;
+      text-align: center;
+      color: #64748b;
+      margin-top: 30px;
+    }
+
+    .paper-q-item {
+      position: relative;
+      margin-bottom: 18px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    /* 题目悬浮控制条（打印隐藏） */
+    .q-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 5px 10px;
+      margin-bottom: 7px;
+      font-size: 12px;
+    }
+
+    .q-toolbar-left,
+    .q-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .tb-mini-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .tb-mini-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .tb-mini-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .tb-mini-btn.danger:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .score-input {
+      width: 44px;
+      padding: 2px 4px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      text-align: center;
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    /* 标准试卷模式布局 */
+    .std-q-body {
+      padding: 4px 2px;
+    }
+
+    .std-q-row {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+    }
+
+    .std-q-row.fig-bottom {
+      flex-direction: column;
+    }
+
+    .std-q-text {
+      flex: 1;
+      font-size: 14px;
+      line-height: 1.75;
+      color: #000;
+    }
+
+    .q-num-label {
+      font-weight: 700;
+    }
+
+    .std-q-fig {
+      width: 245px;
+      flex-shrink: 0;
+      text-align: center;
+    }
+
+    .std-q-row.fig-bottom .std-q-fig {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    .std-q-fig svg,
+    .std-q-fig img {
+      max-width: 100%;
+      width: 245px;
+      height: auto;
+      max-height: 170px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .std-q-row.fig-bottom .std-q-fig svg,
+    .std-q-row.fig-bottom .std-q-fig img {
+      width: 290px;
+      max-height: 195px;
+    }
+
+    .paper-fig-caption {
+      font-size: 11.5px;
+      color: #334155;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .blank-space {
+      width: 100%;
+      border-bottom: 1px dashed #e2e8f0;
+      margin-top: 4px;
+    }
+
+    .blank-sm { height: 52px; }
+    .blank-md { height: 115px; }
+    .blank-lg { height: 190px; }
+
+    /* 答题卡方框模式 */
+    .sheet-box {
+      border: 1.5px solid #000;
+      background: #fff;
+    }
+
+    .sheet-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #000;
+      padding: 5px 12px;
+      background: #f8fafc;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .sheet-box-grid {
+      display: grid;
+      grid-template-columns: 1fr 250px;
+    }
+
+    .sheet-write-area {
+      padding: 10px 14px;
+      border-right: 1px dashed #64748b;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .sheet-stem-mini {
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #1e293b;
+      padding-bottom: 8px;
+      border-bottom: 1px dotted #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .sheet-lines {
+      flex: 1;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent,
+        transparent 27px,
+        #e2e8f0 27px,
+        #e2e8f0 28px
+      );
+    }
+
+    .sheet-sm .sheet-lines { min-height: 84px; }
+    .sheet-md .sheet-lines { min-height: 140px; }
+    .sheet-lg .sheet-lines { min-height: 224px; }
+
+    .sheet-fig-cell {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sheet-fig-cell svg,
+    .sheet-fig-cell img {
+      width: 226px;
+      max-width: 100%;
+      height: auto;
+      max-height: 165px;
+      object-fit: contain;
+    }
+
+    /* 教师答案解析区 */
+    .answer-box {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-left: 3.5px solid #16a34a;
+      border-radius: 4px;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #14532d;
+    }
+
+    .answer-box strong {
+      color: #15803d;
+    }
+
+    /* 录入新题模态框 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #fff;
+      width: 100%;
+      max-width: 780px;
+      max-height: 90vh;
+      border-radius: 14px;
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-subtle);
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .modal-close {
+      border: none;
+      background: transparent;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 110px;
+      gap: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    textarea.form-control {
+      resize: vertical;
+      min-height: 76px;
+      line-height: 1.55;
+    }
+
+    .drop-zone {
+      border: 2px dashed #93c5fd;
+      background: #f8fbff;
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .drop-zone.dragover {
+      background: #dbeafe;
+      border-color: var(--primary);
+    }
+
+    .drop-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .btn-outline-sm {
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-main);
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-outline-sm:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .svg-paste-panel {
+      display: none;
+      margin-top: 10px;
+      text-align: left;
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 8px;
+    }
+
+    .svg-paste-panel.open {
+      display: block;
+    }
+
+    .uploaded-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 10px;
+    }
+
+    .uploaded-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .uploaded-thumb {
+      height: 105px;
+      border: 1px solid #f1f5f9;
+      background: #fafafa;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .uploaded-thumb img,
+    .uploaded-thumb svg {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .uploaded-item input {
+      padding: 4px 7px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-family: inherit;
+    }
+
+    .uploaded-ops {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .modal-foot {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      background: var(--bg-subtle);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 200;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 打印样式：彻底净空工作台界面，输出锐利 A4 考卷 */
+    @page {
+      size: A4 portrait;
+      margin: 12mm 15mm;
+    }
+
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      .topbar,
+      .mobile-tabbar,
+      .left-pane,
+      .q-toolbar,
+      .paper-empty,
+      .modal-backdrop,
+      .toast {
+        display: none !important;
+      }
+
+      .workspace {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      .right-pane {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+      }
+
+      .a4-paper {
+        width: 100% !important;
+        max-width: none !important;
+        min-height: auto !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+      }
+
+      .editable-field:hover,
+      .editable-field:focus {
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+
+      .paper-q-item {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        margin-bottom: 14px;
+      }
+
+      .blank-space {
+        border-bottom: none !important;
+      }
+
+      .sheet-box {
+        border: 1.5px solid #000 !important;
+      }
+
+      .sheet-box-head {
+        background: #f3f4f6 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .answer-box {
+        background: #ffffff !important;
+        border: 1px solid #333 !important;
+        border-left: 3px solid #000 !important;
+        color: #000 !important;
+      }
+
+      .answer-box strong {
+        color: #000 !important;
+      }
+    }
+
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 390px 1fr;
+      }
+    }
+
+    /* 手机微信竖屏专用切换栏（电脑端隐藏） */
+    .mobile-tabbar {
+      display: none;
+    }
+
+    @media screen and (max-width: 820px) {
+      html, body {
+        height: auto;
+        min-height: 100%;
+        overflow-x: hidden;
+      }
+      .topbar {
+        height: auto;
+        padding: 10px 12px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .brand-sub {
+        display: none;
+      }
+      .topbar-controls {
+        gap: 6px;
+      }
+      .btn-print {
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+      .mobile-tabbar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        background: #ffffff;
+        border-bottom: 1px solid var(--border);
+        position: sticky;
+        top: 0;
+        z-index: 35;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      }
+      .mobile-tab-btn {
+        border: none;
+        background: #f8fafc;
+        color: var(--text-secondary);
+        font-size: 14px;
+        font-weight: 600;
+        padding: 11px 8px;
+        cursor: pointer;
+        font-family: inherit;
+        border-bottom: 3px solid transparent;
+      }
+      .mobile-tab-btn.active {
+        background: #ffffff;
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+      }
+      .workspace {
+        display: block;
+        height: auto;
+        overflow: visible;
+      }
+      .left-pane,
+      .right-pane {
+        height: auto;
+        overflow: visible;
+        border-right: none;
+      }
+      .workspace[data-mobile-tab="bank"] .right-pane {
+        display: none;
+      }
+      .workspace[data-mobile-tab="paper"] .left-pane {
+        display: none;
+      }
+      .right-pane {
+        padding: 10px 8px 32px;
+      }
+      .a4-paper {
+        padding: 18px 14px 28px;
+        min-height: auto;
+      }
+      .paper-main-title {
+        font-size: 17px;
+      }
+      .std-q-row {
+        flex-direction: column;
+        gap: 10px;
+      }
+      .std-q-fig {
+        width: 100%;
+      }
+      .sheet-box-grid {
+        grid-template-columns: 1fr;
+      }
+      .sheet-write-area {
+        border-right: none;
+        border-bottom: 1px dashed #64748b;
+      }
+      .form-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部全局控制栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">Σ</div>
+      <div>
+        <div class="brand-title">初中数学变式题卡与组卷工具</div>
+        <div class="brand-sub">离线单文件版 · 精确几何变式切换 · A4 双模直打</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <span class="stat-pill" id="paperStatsPill">已选 3 题 · 共 30 分</span>
+
+      <div class="seg-group" title="切换考卷视觉模式">
+        <button class="seg-btn active" id="modeStdBtn" onclick="setPaperMode('standard')">标准试卷模式</button>
+        <button class="seg-btn" id="modeSheetBtn" onclick="setPaperMode('sheet')">答题卡方框模式</button>
+      </div>
+
+      <div class="seg-group" id="figPosGroup" title="标准模式下配图位置">
+        <button class="seg-btn active" id="posRightBtn" onclick="setFigPosition('right')">图居右</button>
+        <button class="seg-btn" id="posBottomBtn" onclick="setFigPosition('bottom')">图居下</button>
+      </div>
+
+      <button class="top-btn" id="toggleAnsBtn" onclick="toggleAnswers()">
+        <span id="ansIcon">👁️</span>
+        <span id="ansText">显示答案解析</span>
+      </button>
+
+      <button class="btn-print" onclick="window.print()">
+        🖨️ 一键打印试卷 (Ctrl+P)
+      </button>
+    </div>
+  </header>
+
+  <!-- 手机端专用切换栏（电脑宽屏自动隐藏） -->
+  <nav class="mobile-tabbar" id="mobileTabbar">
+    <button type="button" class="mobile-tab-btn active" id="mTabBank" onclick="switchMobileTab('bank')">📚 题库与一键换图</button>
+    <button type="button" class="mobile-tab-btn" id="mTabPaper" onclick="switchMobileTab('paper')">📄 预览试卷 / 答题卡</button>
+  </nav>
+
+  <!-- 主工作区 -->
+  <main class="workspace" id="mainWorkspace" data-mobile-tab="bank">
+    <!-- 左侧：题库浏览与录入工作台 -->
+    <aside class="left-pane">
+      <div class="left-header">
+        <div class="left-header-top">
+          <div class="left-title">📚 变式母题库</div>
+          <button class="btn-new-q" onclick="openNewModal()">+ 录入新题</button>
+        </div>
+        <div class="filter-bar" id="filterBar"></div>
+      </div>
+
+      <div class="bank-list" id="bankList"></div>
+    </aside>
+
+    <!-- 右侧：实时 A4 考卷 / 答题卡预览 -->
+    <section class="right-pane">
+      <div class="a4-paper" id="a4Paper">
+        <div class="paper-header">
+          <div>
+            <h1 class="paper-main-title editable-field" contenteditable="true" id="paperMainTitle">2026 年初中数学变式训练与阶段检测卷</h1>
+          </div>
+          <div class="paper-sub-title editable-field" contenteditable="true" id="paperSubTitle">专题突破：手拉手全等旋转 · 抛物线拱桥应用 · 矩形折叠</div>
+          <div class="paper-meta-bar editable-field" contenteditable="true" id="paperMetaBar">考试时间：45 分钟　　满分：<span id="metaTotalScore">30</span> 分　　班级：__________　　姓名：__________</div>
+        </div>
+
+        <div id="paperBody"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 「+ 录入新题」模态框 -->
+  <div class="modal-backdrop" id="newModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>+ 老师录入新题（支持多变式图）</h3>
+        <button class="modal-close" onclick="closeNewModal()">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>年级标签</label>
+            <input type="text" class="form-control" id="newGrade" placeholder="如：初二 / 初三" value="初二" />
+          </div>
+          <div class="form-group">
+            <label>知识点标签（空格或逗号分隔）</label>
+            <input type="text" class="form-control" id="newTags" placeholder="如：几何压轴 动点 最值" value="几何变式 综合" />
+          </div>
+          <div class="form-group">
+            <label>默认分值</label>
+            <input type="number" class="form-control" id="newScore" min="1" max="50" value="10" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>题干内容（支持直接换行，可先录入母题通用条件）</label>
+          <textarea class="form-control" id="newStem" placeholder="例如：如图，在 △ABC 中，AB = AC，点 D 是边 BC 上的动点……"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>配图与变式收集区（可直接在此窗口内按 Ctrl+V 粘贴剪贴板截图）</label>
+          <div class="drop-zone" id="dropZone">
+            <div style="font-size:13.5px; font-weight:600; color:#1e40af;">
+              📋 直接按 <kbd style="background:#fff;border:1px solid #93c5fd;padding:1px 6px;border-radius:4px;">Ctrl+V</kbd> 粘贴截图，或将多张本地图片拖放到此处
+            </div>
+            <div style="font-size:12px; color:#64748b; margin-top:4px;">
+              可连续添加多张图片并分别命名为「基础图」「变式一」「变式二」，保存后可在题库与试卷中一键切图
+            </div>
+            <div class="drop-actions">
+              <button type="button" class="btn-outline-sm" onclick="document.getElementById('fileInput').click()">📁 选择本地图片（可多选）</button>
+              <button type="button" class="btn-outline-sm" onclick="toggleSvgPaste()">&lt;/&gt; 粘贴 SVG 代码</button>
+            </div>
+            <input type="file" id="fileInput" accept="image/*,.svg" multiple style="display:none;" />
+
+            <div class="svg-paste-panel" id="svgPastePanel">
+              <label style="font-size:12px; font-weight:600;">粘贴完整 &lt;svg&gt;...&lt;/svg&gt; 代码：</label>
+              <textarea class="form-control" id="svgCodeInput" style="min-height:80px; margin:6px 0; font-family:monospace; font-size:12px;" placeholder="<svg viewBox='0 0 360 240' xmlns='http://www.w3.org/2000/svg'>...</svg>"></textarea>
+              <div style="text-align:right;">
+                <button type="button" class="btn-outline-sm" onclick="addSvgFromCode()">添加到下方图列表</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="uploaded-list" id="uploadedList"></div>
+
+        <div class="form-group">
+          <label>参考答案与解析（可选，用于教师讲评卷切换）</label>
+          <textarea class="form-control" id="newAnswer" placeholder="填写关键辅助线思路、解析步骤与最终结果……"></textarea>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn-outline-sm" onclick="closeNewModal()">取消</button>
+        <button type="button" class="btn-new-q" onclick="saveNewQuestion()">保存题目到题库</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 内置 3 道真实严谨初中数学母题 + 9 张精确数学坐标手绘 SVG
+    //    说明：所有 SVG 不依赖任何 <marker id="...">，箭头均为精确多边形，
+    //          所有顶点字母使用白色外描边 paint-order: stroke 保证永不与线段重叠。
+    // =========================================================================
+    const BUILTIN_QUESTIONS = [
+      {
+        id: 'q-hand-in-hand',
+        grade: '初二',
+        tags: ['全等三角形', '手拉手旋转'],
+        score: 10,
+        isBuiltin: true,
+        stem: `如图，已知 <span class="math">△ABC</span> 和 <span class="math">△ADE</span> 均为等腰直角三角形，且 <span class="math">∠BAC = ∠DAE = 90°</span>，<span class="math">AB = AC</span>，<span class="math">AD = AE</span>，连接 <span class="math">BD</span>、<span class="math">CE</span>。<br>（1）试探究线段 <span class="math">BD</span> 与 <span class="math">CE</span> 的数量关系与位置关系，并说明理由；<br>（2）当 <span class="math">△ADE</span> 绕点 <span class="math">A</span> 旋转至不同特殊位置时，上述结论是否仍然成立？请结合当前图形作答。`,
+        answer: `<strong>【参考答案与解析】</strong><br>（1）<strong>结论：<span class="math">BD = CE</span> 且 <span class="math">BD ⊥ CE</span>。</strong><br>理由：∵ <span class="math">∠BAC = ∠DAE = 90°</span>，∴ <span class="math">∠BAD = ∠CAE</span>（同加或同减 <span class="math">∠CAD</span> / <span class="math">∠BAE</span>）。又 <span class="math">AB = AC</span>，<span class="math">AD = AE</span>，∴ <span class="math">△ABD ≅ △ACE</span>（SAS）。故 <span class="math">BD = CE</span>，<span class="math">∠ABD = ∠ACE</span>。由八字形或三角形内角和可得交角等于 <span class="math">∠BAC = 90°</span>，即 <span class="math">BD ⊥ CE</span>。<br>（2）<strong>变式拓展：</strong>图 1 中延长 <span class="math">BD</span> 交 <span class="math">CE</span> 于 <span class="math">H</span> 得 <span class="math">∠BHC = 90°</span>；图 2 中 <span class="math">B, D, E</span> 三点共线，由 <span class="math">BD ⊥ CE</span> 可直接推出 <span class="math">∠BEC = 90°</span>（勾股定理求线段长高频考点）；图 3 为钝角旋转至外部的广义手拉手，SAS 全等与垂直关系依然严格成立。`,
+        variants: [
+          {
+            label: '变式图 1（内部常规旋转）',
+            caption: '【图1·常规锐角旋转】点 D 位于 △ABC 内部，延长 BD 交 CE 于点 H，探究 BD 与 CE 的关系。',
+            type: 'svg',
+            content: `<svg viewBox="0 0 360 210" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <style>
+                  .lbl { font-family: "Times New Roman", serif; font-style: italic; font-size: 14px; font-weight: 700; fill: #0f172a; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+                </style>
+              </defs>
+              <!-- 等腰直角三角形 ABC: A(160,42), B(61,141), C(259,141) -->
+              <polygon points="160,42 61,141 259,141" fill="rgba(148,163,184,0.08)" stroke="#111827" stroke-width="1.8" stroke-linejoin="round"/>
+              <!-- 等腰直角三角形 ADE: A(160,42), D(142.5,124.2), E(242.2,59.5) -->
+              <polygon points="160,42 142.5,124.2 242.2,59.5" fill="rgba(37,99,235,0.12)" stroke="#1d4ed8" stroke-width="1.7" stroke-linejoin="round"/>
+              <!-- 连接 BD(实线) 及延长线 DH(虚线), 连接 CE(实线) -->
+              <line x1="61" y1="141" x2="142.5" y2="124.2" stroke="#111827" stroke-width="1.8"/>
+              <line x1="142.5" y1="124.2" x2="250.9" y2="101.8" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5,4"/>
+              <line x1="259" y1="141" x2="242.2" y2="59.5" stroke="#111827" stroke-width="1.8"/>
+              <!-- 直角符号: 角 BAC = 90° -->
+              <polyline points="152.9,49.1 160,56.2 167.1,49.1" fill="none" stroke="#111827" stroke-width="1.2"/>
+              <!-- 直角符号: 角 DAE = 90° -->
+              <polyline points="157.9,51.8 167.7,53.9 169.8,44.1" fill="none" stroke="#1d4ed8" stroke-width="1.2"/>
+              <!-- 直角符号: H(250.9,101.8) 处 BD⊥CE -->
+              <polyline points="243.1,103.4 244.7,111.2 252.5,109.6" fill="none" stroke="#dc2626" stroke-width="1.3"/>
+              <!-- 顶点点 -->
+              <circle cx="160" cy="42" r="2.5" fill="#111827"/>
+              <circle cx="61" cy="141" r="2.5" fill="#111827"/>
+              <circle cx="259" cy="141" r="2.5" fill="#111827"/>
+              <circle cx="142.5" cy="124.2" r="2.5" fill="#1d4ed8"/>
+              <circle cx="242.2" cy="59.5" r="2.5" fill="#1d4ed8"/>
+              <circle cx="250.9" cy="101.8" r="2.3" fill="#dc2626"/>
+              <!-- 顶点标注 -->
+              <text x="155" y="30" class="lbl">A</text>
+              <text x="45" y="152" class="lbl">B</text>
+              <text x="265" y="152" class="lbl">C</text>
+              <text x="125" y="116" class="lbl">D</text>
+              <text x="249" y="57" class="lbl">E</text>
+              <text x="259" y="106" class="lbl">H</text>
+            </svg>`
+          },
+          {
+            label: '变式图 2（B, D, E 三点共线）',
+            caption: '【图2·特殊位置共线】绕点 A 旋转使 B、D、E 三点共线，试求 ∠BEC 的度数。',
+            type: 'svg',
+            content: `<svg viewBox="0 0 360 210" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <style>
+                  .lbl2 { font-family: "Times New Roman", serif; font-style: italic; font-size: 14px; font-weight: 700; fill: #0f172a; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+                </style>
+              </defs>
+              <!-- △ABC: A(160,42), B(61,141), C(259,141) -->
+              <polygon points="160,42 61,141 259,141" fill="rgba(148,163,184,0.08)" stroke="#111827" stroke-width="1.8" stroke-linejoin="round"/>
+              <!-- △ADE: A(160,42), D(124.4,118.0), E(236.1,77.6) 精确满足 B-D-E 共线 -->
+              <polygon points="160,42 124.4,118.0 236.1,77.6" fill="rgba(37,99,235,0.12)" stroke="#1d4ed8" stroke-width="1.7" stroke-linejoin="round"/>
+              <!-- 共线线段 BE (经过 D) 与 CE -->
+              <line x1="61" y1="141" x2="236.1" y2="77.6" stroke="#111827" stroke-width="1.9"/>
+              <line x1="259" y1="141" x2="236.1" y2="77.6" stroke="#111827" stroke-width="1.8"/>
+              <!-- 直角符号: ∠BAC = 90° -->
+              <polyline points="152.9,49.1 160,56.2 167.1,49.1" fill="none" stroke="#111827" stroke-width="1.2"/>
+              <!-- 直角符号: ∠DAE = 90° (AD方向 (-0.424,0.906), AE方向 (0.906,0.424)) -->
+              <polyline points="155.8,51.1 164.8,55.3 169.1,46.2" fill="none" stroke="#1d4ed8" stroke-width="1.2"/>
+              <!-- 直角符号: ∠BEC = 90° -->
+              <polyline points="227.6,80.7 230.7,89.2 239.2,86.1" fill="none" stroke="#dc2626" stroke-width="1.3"/>
+              <circle cx="160" cy="42" r="2.5" fill="#111827"/>
+              <circle cx="61" cy="141" r="2.5" fill="#111827"/>
+              <circle cx="259" cy="141" r="2.5" fill="#111827"/>
+              <circle cx="124.4" cy="118.0" r="2.5" fill="#1d4ed8"/>
+              <circle cx="236.1" cy="77.6" r="2.5" fill="#1d4ed8"/>
+              <text x="155" y="30" class="lbl2">A</text>
+              <text x="45" y="152" class="lbl2">B</text>
+              <text x="265" y="152" class="lbl2">C</text>
+              <text x="109" y="112" class="lbl2">D</text>
+              <text x="244" y="75" class="lbl2">E</text>
+            </svg>`
+          },
+          {
+            label: '变式图 3（外部钝角广义旋转）',
+            caption: '【图3·外部广义手拉手】△ADE 旋转至 △ABC 外部（∠BAD 为钝角），BD 与 CE 仍交于 H 且垂直。',
+            type: 'svg',
+            content: `<svg viewBox="0 0 360 220" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <style>
+                  .lbl3 { font-family: "Times New Roman", serif; font-style: italic; font-size: 14px; font-weight: 700; fill: #0f172a; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+                </style>
+              </defs>
+              <!-- A(175,112), B(94.4,192.6), C(255.6,192.6), D(148.3,38.7), E(101.7,138.7) -->
+              <polygon points="175,112 94.4,192.6 255.6,192.6" fill="rgba(148,163,184,0.08)" stroke="#111827" stroke-width="1.8" stroke-linejoin="round"/>
+              <polygon points="175,112 148.3,38.7 101.7,138.7" fill="rgba(37,99,235,0.12)" stroke="#1d4ed8" stroke-width="1.7" stroke-linejoin="round"/>
+              <!-- BD 和 CE 相交于 H(112.0, 142.3) -->
+              <line x1="94.4" y1="192.6" x2="148.3" y2="38.7" stroke="#111827" stroke-width="1.8"/>
+              <line x1="255.6" y1="192.6" x2="101.7" y2="138.7" stroke="#111827" stroke-width="1.8"/>
+              <!-- 直角符号: ∠BAC = 90° -->
+              <polyline points="167.9,119.1 175,126.2 182.1,119.1" fill="none" stroke="#111827" stroke-width="1.2"/>
+              <!-- 直角符号: ∠DAE = 90° (AD方向 (-0.342,-0.940), AE方向 (-0.940,0.342)) -->
+              <polyline points="171.6,102.6 162.2,106.0 165.6,115.4" fill="none" stroke="#1d4ed8" stroke-width="1.2"/>
+              <!-- 直角符号: H(112.0, 142.3) 处 BD⊥CE -->
+              <polyline points="114.6,134.8 122.1,137.4 119.5,144.9" fill="none" stroke="#dc2626" stroke-width="1.3"/>
+              <circle cx="175" cy="112" r="2.5" fill="#111827"/>
+              <circle cx="94.4" cy="192.6" r="2.5" fill="#111827"/>
+              <circle cx="255.6" cy="192.6" r="2.5" fill="#111827"/>
+              <circle cx="148.3" cy="38.7" r="2.5" fill="#1d4ed8"/>
+              <circle cx="101.7" cy="138.7" r="2.5" fill="#1d4ed8"/>
+              <circle cx="112.0" cy="142.3" r="2.3" fill="#dc2626"/>
+              <text x="184" y="112" class="lbl3">A</text>
+              <text x="77" y="203" class="lbl3">B</text>
+              <text x="262" y="203" class="lbl3">C</text>
+              <text x="144" y="27" class="lbl3">D</text>
+              <text x="84" y="138" class="lbl3">E</text>
+              <text x="119" y="159" class="lbl3">H</text>
+            </svg>`
+          }
+        ]
+      },
+      {
+        id: 'q-parabola-arch',
+        grade: '初三',
+        tags: ['二次函数', '抛物线拱桥'],
+        score: 10,
+        isBuiltin: true,
+        stem: `某地有一座抛物线形石拱桥，正常水位时水面宽 <span class="math">AB = 8</span><span class="math-rm"> m</span>，拱顶 <span class="math">C</span> 距离水面 <span class="math">4</span><span class="math-rm"> m</span>。<br>（1）在图 1 所建立的平面直角坐标系中，求该抛物线的函数解析式；<br>（2）请结合所选变式情境作答：若水位上涨 <span class="math">1</span><span class="math-rm"> m</span>，一艘宽 <span class="math">4</span><span class="math-rm"> m</span>、高出当前水面 <span class="math">1.8</span><span class="math-rm"> m</span> 的矩形截面货船能否安全通过？（或按图 3 以左拱脚为原点求新解析式及各支撑立柱高度。）`,
+        answer: `<strong>【参考答案与解析】</strong><br>（1）设抛物线解析式为 <span class="math">y = ax² + 4</span>，将 <span class="math">B(4, 0)</span> 代入得 <span class="math">16a + 4 = 0</span>，解得 <span class="math">a = -</span><span class="frac"><span>1</span><span>4</span></span>。∴ 解析式为 <span class="math">y = -</span><span class="frac"><span>1</span><span>4</span></span><span class="math">x² + 4</span>。<br>（2）<strong>变式 2（通航判定）：</strong>船宽 <span class="math">4</span><span class="math-rm"> m</span>，取 <span class="math">x = ±2</span>，代入得拱高 <span class="math">y = -</span><span class="frac"><span>1</span><span>4</span></span><span class="math">× 4 + 4 = 3</span><span class="math-rm"> m</span>。水位上涨 <span class="math">1</span><span class="math-rm"> m</span> 至 <span class="math">y = 1</span>，此时拱下净高为 <span class="math">3 - 1 = 2</span><span class="math-rm"> m</span> <span class="math">&gt; 1.8</span><span class="math-rm"> m</span>，故<strong>能安全通过</strong>。<br><strong>变式 3（平移坐标系与立柱）：</strong>以左拱脚 <span class="math">A</span> 为原点，顶点为 <span class="math">C(4, 4)</span>，解析式为 <span class="math">y = -</span><span class="frac"><span>1</span><span>4</span></span><span class="math">(x - 4)² + 4</span>；当 <span class="math">x = 2</span> 或 <span class="math">6</span> 时，立柱高 <span class="math">y = 3</span><span class="math-rm"> m</span>；中间立柱（<span class="math">x = 4</span>）高 <span class="math">4</span><span class="math-rm"> m</span>。`,
+        variants: [
+          {
+            label: '变式图 1（基础拱桥建模）',
+            caption: '【图1·标准对称建系】以正常水面 AB 为 x 轴，拱桥对称轴为 y 轴，AB = 8 m，OC = 4 m。',
+            type: 'svg',
+            content: `<svg viewBox="0 0 360 225" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <style>
+                  .ax-lbl { font-family: "Times New Roman", serif; font-style: italic; font-size: 13.5px; font-weight: 700; fill: #0f172a; paint-order: stroke; stroke: #ffffff; stroke-width: 3.5px; }
+                  .dim-txt { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #334155; font-weight: 600; paint-order: stroke; stroke: #ffffff; stroke-width: 3px; }
+                </style>
+              </defs>
+              <!-- 桥身外框示意与水面浅蓝填充 (x∈[-4,4] => [68,292], y=0 => 175) -->
+              <path d="M 46,175 L 46,42 L 314,42 L 314,175 L 292,175 Q 180,-49 68,175 Z" fill="rgba(148,163,184,0.12)" stroke="none"/>
+              <rect x="46" y="175" width="268" height="28" fill="rgba(59,130,246,0.10)"/>
+              <!-- 水波线 -->
+              <path d="M 60,185 q 12,-3 24,0 t 24,0 t 24,0 t 24,0 t 24,0 t 24,0 t 24,0 t 24,0 t 24,0 t 24,0" fill="none" stroke="#60a5fa" stroke-width="1"/>
+              <!-- 精确抛物线 y = -0.25x^2 + 4: 原点(180,175), 1单位=28px, 画x∈[-4.5,4.5] => x∈[54,306], y(-4.5)=-1.0625 => 204.75, 控制点cy=2*63-204.75=-78.75 -->
+              <path d="M 54,204.75 Q 180,-78.75 306,204.75" fill="none" stroke="#111827" stroke-width="2.2"/>
+              <!-- 坐标轴 x, y (多边形箭头) -->
+              <line x1="34" y1="175" x2="334" y2="175" stroke="#334155" stroke-width="1.3"/>
+              <polygon points="340,175 331,171.5 331,178.5" fill="#334155"/>
+              <line x1="180" y1="212" x2="180" y2="24" stroke="#334155" stroke-width="1.3"/>
+              <polygon points="180,18 176.5,27 183.5,27" fill="#334155"/>
+              <!-- 尺寸双箭头: AB = 8 m -->
+              <line x1="68" y1="196" x2="292" y2="196" stroke="#2563eb" stroke-width="1.1"/>
+              <line x1="68" y1="175" x2="68" y2="201" stroke="#2563eb" stroke-width="1" stroke-dasharray="3,2"/>
+              <line x1="292" y1="175" x2="292" y2="201" stroke="#2563eb" stroke-width="1" stroke-dasharray="3,2"/>
+              <text x="180" y="200" text-anchor="middle" class="dim-txt">8 m</text>
+              <!-- 尺寸标注: 拱高 4 m -->
+              <text x="193" y="118" class="dim-txt">4 m</text>
+              <!-- 关键点 -->
+              <circle cx="68" cy="175" r="2.8" fill="#111827"/>
+              <circle cx="292" cy="175" r="2.8" fill="#111827"/>
+              <circle cx="180" cy="63" r="2.8" fill="#dc2626"/>
+              <circle cx="180" cy="175" r="2.3" fill="#334155"/>
+              <text x="53" y="169" class="ax-lbl">A</text>
+              <text x="297" y="169" class="ax-lbl">B</text>
+              <text x="187" y="59" class="ax-lbl">C</text>
+              <text x="166" y="170" class="ax-lbl">O</text>
+              <text x="333" y="168" class="ax-lbl">x</text>
+              <text x="187" y="28" class="ax-lbl">y</text>
+            </svg>`
+          },
+          {
+            label: '变式图 2（水位上涨 + 货船临界）',
+            caption: '【图2·矩形货船通航变式】水位涨至 y = 1（虚线为原水面），船宽 4 m（x = ±2），临界顶高 P、Q(±2, 3)。',
+            type: 'svg',
+            content: `<svg viewBox="0 0 360 225" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <style>
+                  .ax-lbl2 { font-family: "Times New Roman", serif; font-style: italic; font-size: 13px; font-weight: 700; fill: #0f172a; paint-order: stroke; stroke: #ffffff; stroke-width: 3.5px; }
+                  .dim-txt2 { font-family: "Microsoft YaHei", sans-serif; font-size: 10.5px; fill: #1e293b; font-weight: 600; paint-order: stroke; stroke: #ffffff; stroke-width: 3px; }
+                </style>
+              </defs>
+              <!-- 涨水区域: y∈[0,1] => y_svg∈[147,175] 及以下 -->
+              <rect x="50" y="147" width="260" height="58" fill="rgba(59,130,246,0.14)"/>
+              <!-- 新水面线 y=1 (x=±3.464 => 180±97.0 => [83, 277], y_svg=147) -->
+              <line x1="60" y1="147" x2="300" y2="147" stroke="#2563eb" stroke-width="1.5"/>
+              <!-- 临界内接矩形 x∈[-2,2] => [124, 236], y∈[1, 3] => [91, 147] (虚线框表示最大通行包络) -->
+              <rect x="124" y="91" width="112" height="56" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="4,3"/>
+              <!-- 实际货船矩形 x∈[-2,2] => [124,236], y∈[1, 2.8] => [96.6, 147] -->
+              <rect x="124" y="96.6" width="112" height="50.4" fill="rgba(245,158,11,0.28)" stroke="#b45309" stroke-width="1.6"/>
+              <!-- 抛物线 y = -0.25x^2 + 4 -->
+              <path d="M 54,204.75 Q 180,-78.75 306,204.75" fill="none" stroke="#111827" stroke-width="2.2"/>
+              <!-- 坐标轴 -->
+              <line x1="34" y1="175" x2="334" y2="175" stroke="#475569" stroke-width="1.2" stroke-dasharray="4,3"/>
+              <polygon points="340,175 331,171.5 331,178.5" fill="#475569"/>
+              <line x1="180" y1="210" x2="180" y2="24" stroke="#334155" stroke-width="1.3"/>
+              <polygon points="180,18 176.5,27 183.5,27" fill="#334155"/>
+              <!-- 标注 -->
+              <text x="180" y="124" text-anchor="middle" class="dim-txt2">货船宽 4 m</text>
+              <text x="180" y="138" text-anchor="middle" class="dim-txt2">高 1.8 m</text>
+              <text x="278" y="143" class="dim-txt2" style="fill:#1d4ed8;">涨水1m</text>
+              <!-- 临界点 P(-2,3) -> (124,91), Q(2,3) -> (236,91) -->
+              <circle cx="124" cy="91" r="2.8" fill="#dc2626"/>
+              <circle cx="236" cy="91" r="2.8" fill="#dc2626"/>
+              <circle cx="83" cy="147" r="2.5" fill="#2563eb"/>
+              <circle cx="277" cy="147" r="2.5" fill="#2563eb"/>
+              <circle cx="180" cy="63" r="2.6" fill="#111827"/>
+              <text x="111" y="86" class="ax-lbl2">P</text>
+              <text x="241" y="86" class="ax-lbl2">Q</text>
+              <text x="69" y="143" class="ax-lbl2">E</text>
+              <text x="279" y="160" class="ax-lbl2">F</text>
+              <text x="187" y="59" class="ax-lbl2">C</text>
+              <text x="333" y="168" class="ax-lbl2">x</text>
+              <text x="187" y="28" class="ax-lbl2">y</text>
+            </svg>`
+          },
+          {
+            label: '变式图 3（平移建系 + 支撑立柱）',
+            caption: '【图3·第一象限平移与立柱】以左拱脚 A 为原点建立坐标系，在 x = 2, 4, 6 m 处加装竖直支撑立柱。',
+            type: 'svg',
+            content: `<svg viewBox="0 0 360 225" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <style>
+                  .ax-lbl3 { font-family: "Times New Roman", serif; font-style: italic; font-size: 13px; font-weight: 700; fill: #0f172a; paint-order: stroke; stroke: #ffffff; stroke-width: 3.5px; }
+                  .dim-txt3 { font-family: "Microsoft YaHei", sans-serif; font-size: 10.5px; fill: #334155; font-weight: 600; paint-order: stroke; stroke: #ffffff; stroke-width: 3px; }
+                </style>
+              </defs>
+              <!-- 原点 A(0,0) => (60,182), 1单位=30px, B(8,0) => (300,182), C(4,4) => (180,62) -->
+              <!-- 控制点: y(0)=0 => 182, y(4)=4 => 62 => cy = 2*62 - 182 = -58 -->
+              <!-- 拱内半透明背景 -->
+              <path d="M 60,182 Q 180,-58 300,182 Z" fill="rgba(37,99,235,0.06)"/>
+              <!-- 三根竖直支撑立柱: x=2 => 120 (y=3 => 92), x=4 => 180 (y=4 => 62), x=6 => 240 (y=3 => 92) -->
+              <rect x="117.5" y="92" width="5" height="90" fill="#cbd5e1" stroke="#334155" stroke-width="1.2"/>
+              <rect x="177.5" y="62" width="5" height="120" fill="#93c5fd" stroke="#1d4ed8" stroke-width="1.2"/>
+              <rect x="237.5" y="92" width="5" height="90" fill="#cbd5e1" stroke="#334155" stroke-width="1.2"/>
+              <!-- 抛物线 -->
+              <path d="M 60,182 Q 180,-58 300,182" fill="none" stroke="#111827" stroke-width="2.2"/>
+              <!-- 坐标轴 -->
+              <line x1="36" y1="182" x2="334" y2="182" stroke="#111827" stroke-width="1.3"/>
+              <polygon points="340,182 331,178.5 331,185.5" fill="#111827"/>
+              <line x1="60" y1="205" x2="60" y2="24" stroke="#111827" stroke-width="1.3"/>
+              <polygon points="60,18 56.5,27 63.5,27" fill="#111827"/>
+              <!-- 刻度提示 -->
+              <text x="120" y="197" text-anchor="middle" class="dim-txt3">2</text>
+              <text x="180" y="197" text-anchor="middle" class="dim-txt3">4</text>
+              <text x="240" y="197" text-anchor="middle" class="dim-txt3">6</text>
+              <text x="300" y="197" text-anchor="middle" class="dim-txt3">8</text>
+              <text x="189" y="130" class="dim-txt3" style="fill:#1d4ed8;">主柱</text>
+              <!-- 关键点 -->
+              <circle cx="60" cy="182" r="2.8" fill="#111827"/>
+              <circle cx="300" cy="182" r="2.8" fill="#111827"/>
+              <circle cx="120" cy="92" r="2.6" fill="#111827"/>
+              <circle cx="180" cy="62" r="2.8" fill="#dc2626"/>
+              <circle cx="240" cy="92" r="2.6" fill="#111827"/>
+              <text x="41" y="196" class="ax-lbl3">A(O)</text>
+              <text x="306" y="176" class="ax-lbl3">B</text>
+              <text x="176" y="51" class="ax-lbl3">C</text>
+              <text x="108" y="84" class="ax-lbl3">E</text>
+              <text x="244" y="84" class="ax-lbl3">G</text>
+              <text x="115" y="177" class="ax-lbl3">D</text>
+              <text x="235" y="177" class="ax-lbl3">H</text>
+              <text x="333" y="175" class="ax-lbl3">x</text>
+              <text x="67" y="28" class="ax-lbl3">y</text>
+            </svg>`
+          }
+        ]
+      },
+      {
+        id: 'q-rect-fold',
+        grade: '初二',
+        tags: ['矩形折叠', '勾股定理'],
+        score: 10,
+        isBuiltin: true,
+        stem: `如图，在矩形 <span class="math">ABCD</span> 中，<span class="math">AB = 6</span>，<span class="math">BC = 8</span>。根据下列三种不同的折叠方式，利用轴对称性质与勾股定理求所指定线段长或重叠图形面积（图中虚线为原位置，阴影为折叠后对应图形）。`,
+        answer: `<strong>【参考答案与解析】</strong><br><strong>变式 1（点 <span class="math">D</span> 落于 <span class="math">BC</span> 上的 <span class="math">F</span> 处，求 <span class="math">EC</span>）：</strong>由折叠知 <span class="math">AF = AD = 8</span>。在 <span class="math">Rt△ABF</span> 中，<span class="math">BF = √(8² - 6²) = 2√7</span>，故 <span class="math">FC = 8 - 2√7</span>。设 <span class="math">EC = x</span>，则 <span class="math">EF = DE = 6 - x</span>。在 <span class="math">Rt△EFC</span> 中，<span class="math">x² + (8 - 2√7)² = (6 - x)²</span>，解得 <span class="math">EC = </span><span class="frac"><span>8√7 - 14</span><span>3</span></span>。<br><strong>变式 2（沿对角线 <span class="math">BD</span> 折叠，求重叠 <span class="math">△BDE</span> 面积）：</strong>易证 <span class="math">∠EBD = ∠CBD = ∠EDB</span>，故 <span class="math">EB = ED</span>。设 <span class="math">ED = x</span>，则 <span class="math">AE = 8 - x</span>。在 <span class="math">Rt△ABE</span> 中，<span class="math">(8 - x)² + 6² = x²</span>，解得 <span class="math">x = </span><span class="frac"><span>25</span><span>4</span></span>。∴ <span class="math">S</span><sub>△BDE</sub> <span class="math">= </span><span class="frac"><span>1</span><span>2</span></span><span class="math"> · ED · AB = </span><span class="frac"><span>75</span><span>4</span></span>（即 <span class="math">18.75</span>）。<br><strong>变式 3（对角重合 <span class="math">A</span> 落至 <span class="math">C</span>，求折痕 <span class="math">EF</span> 长）：</strong>折痕 <span class="math">EF</span> 垂直平分 <span class="math">AC</span>。易得 <span class="math">AC = 10</span>，<span class="math">OC = 5</span>。由 <span class="math">△COE ∽ △CBA</span> 得 <span class="math">OE : 6 = 5 : 8</span>，∴ <span class="math">OE = </span><span class="frac"><span>15</span><span>4</span></span>，故折痕 <span class="math">EF = 2OE = </span><span class="frac"><span>15</span><span>2</span></span>（即 <span class="math">7.5</span>）。`,
+        variants: [
+          {
+            label: '变式图 1（顶点 D 落 BC 边）',
+            caption: '【图1·边角折叠】沿 AE 折叠使点 D 恰好落在 BC 边上的点 F 处，求线段 EC 的长。',
+            type: 'svg',
+            content: `<svg viewBox="0 0 360 225" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <style>
+                  .rect-lbl { font-family: "Times New Roman", serif; font-style: italic; font-size: 14px; font-weight: 700; fill: #0f172a; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+                  .num-lbl { font-family: "Times New Roman", serif; font-size: 12px; fill: #334155; font-weight: 600; paint-order: stroke; stroke: #ffffff; stroke-width: 3px; }
+                </style>
+              </defs>
+              <!-- 矩形 A(84,42), B(84,186), C(276,186), D(276,42); E(276,128.7), F(211.0,186) -->
+              <!-- 原被折三角形 ADE 的 AD, DE 用虚线 -->
+              <line x1="84" y1="42" x2="276" y2="42" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5,4"/>
+              <line x1="276" y1="42" x2="276" y2="128.7" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5,4"/>
+              <!-- 未被折走部分 AB, BF, FC, EC 实线 -->
+              <polyline points="84,42 84,186 276,186 276,128.7" fill="none" stroke="#111827" stroke-width="1.8" stroke-linejoin="round"/>
+              <!-- 折后三角形 AFE: 实线 + 浅蓝半透明填充 -->
+              <polygon points="84,42 211.0,186 276,128.7" fill="rgba(37,99,235,0.14)" stroke="#1d4ed8" stroke-width="1.9" stroke-linejoin="round"/>
+              <!-- 直角符号: B处, C处, 以及 F处 ∠AFE=90° -->
+              <polyline points="84,177 93,177 93,186" fill="none" stroke="#111827" stroke-width="1.1"/>
+              <polyline points="267,186 267,177 276,177" fill="none" stroke="#111827" stroke-width="1.1"/>
+              <!-- F(211.0,186) 处 ∠AFE=90°: 沿 FA(-0.661,-0.750), FE(0.750,-0.661) -->
+              <polyline points="205.7,180.0 211.7,174.7 217.0,180.7" fill="none" stroke="#dc2626" stroke-width="1.3"/>
+              <!-- 标注尺寸 6, 8 -->
+              <text x="68" y="118" class="num-lbl">6</text>
+              <text x="176" y="34" class="num-lbl">8</text>
+              <!-- 顶点点与字母 -->
+              <circle cx="84" cy="42" r="2.5" fill="#111827"/>
+              <circle cx="84" cy="186" r="2.5" fill="#111827"/>
+              <circle cx="276" cy="186" r="2.5" fill="#111827"/>
+              <circle cx="276" cy="42" r="2.3" fill="#64748b"/>
+              <circle cx="276" cy="128.7" r="2.5" fill="#1d4ed8"/>
+              <circle cx="211.0" cy="186" r="2.5" fill="#1d4ed8"/>
+              <text x="72" y="36" class="rect-lbl">A</text>
+              <text x="71" y="200" class="rect-lbl">B</text>
+              <text x="281" y="200" class="rect-lbl">C</text>
+              <text x="281" y="37" class="rect-lbl" style="fill:#64748b;">D</text>
+              <text x="283" y="133" class="rect-lbl">E</text>
+              <text x="206" y="202" class="rect-lbl">F</text>
+            </svg>`
+          },
+          {
+            label: '变式图 2（沿对角线 BD 折叠）',
+            caption: '【图2·对角线折叠】沿对角线 BD 折叠使点 C 落在 C\' 处，BC\' 交 AD 于 E，求重叠 △BDE 面积。',
+            type: 'svg',
+            content: `<svg viewBox="0 0 360 225" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <style>
+                  .rect-lbl2 { font-family: "Times New Roman", serif; font-style: italic; font-size: 14px; font-weight: 700; fill: #0f172a; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+                </style>
+              </defs>
+              <!-- 比例22: A(92,72), B(92,204), C(268,204), D(268,72), C'(141.3,35.0), E(130.5,72) -->
+              <!-- 原被折三角形 BCD 的 BC, CD 用虚线 -->
+              <polyline points="92,204 268,204 268,72" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5,4"/>
+              <!-- 原矩形可见边 B-A-D 实线 -->
+              <polyline points="92,204 92,72 268,72" fill="none" stroke="#111827" stroke-width="1.8" stroke-linejoin="round"/>
+              <!-- 折后三角形 BC'D: 浅蓝半透明填充 -->
+              <polygon points="92,204 141.3,35.0 268,72" fill="rgba(37,99,235,0.12)" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/>
+              <!-- 重叠部分 △BDE 加强高亮阴影 -->
+              <polygon points="92,204 130.5,72 268,72" fill="rgba(37,99,235,0.16)" stroke="#111827" stroke-width="1.8" stroke-linejoin="round"/>
+              <!-- 直角符号: A处, 以及 C'(141.3,35.0) 处 ∠BC'D=90° -->
+              <polyline points="92,81 101,81 101,72" fill="none" stroke="#111827" stroke-width="1.1"/>
+              <!-- C'B方向(-0.28,0.96), C'D方向(0.96,0.28) -->
+              <polyline points="139.1,42.7 146.7,44.9 149.0,37.2" fill="none" stroke="#dc2626" stroke-width="1.3"/>
+              <circle cx="92" cy="72" r="2.5" fill="#111827"/>
+              <circle cx="92" cy="204" r="2.5" fill="#111827"/>
+              <circle cx="268" cy="204" r="2.3" fill="#64748b"/>
+              <circle cx="268" cy="72" r="2.5" fill="#111827"/>
+              <circle cx="141.3" cy="35.0" r="2.5" fill="#1d4ed8"/>
+              <circle cx="130.5" cy="72" r="2.5" fill="#dc2626"/>
+              <text x="79" y="67" class="rect-lbl2">A</text>
+              <text x="78" y="216" class="rect-lbl2">B</text>
+              <text x="273" y="216" class="rect-lbl2" style="fill:#64748b;">C</text>
+              <text x="275" y="70" class="rect-lbl2">D</text>
+              <text x="139" y="24" class="rect-lbl2">C'</text>
+              <text x="136" y="66" class="rect-lbl2">E</text>
+            </svg>`
+          },
+          {
+            label: '变式图 3（对角 A 与 C 重合）',
+            caption: '【图3·对角重合】折叠矩形使顶点 A 与顶点 C 重合，折痕为 EF，求折痕 EF 的长度。',
+            type: 'svg',
+            content: `<svg viewBox="0 0 360 232" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <style>
+                  .rect-lbl3 { font-family: "Times New Roman", serif; font-style: italic; font-size: 14px; font-weight: 700; fill: #0f172a; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+                </style>
+              </defs>
+              <!-- 比例22: A(92,40), B(92,172), C(268,172), D(268,40), E(229.5,40), F(130.5,172), B'(141.3,209.0), O(180,106) -->
+              <!-- 原被折梯形 ABFE 的 AB, BF 用虚线 -->
+              <polyline points="92,40 92,172 130.5,172" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5,4"/>
+              <line x1="92" y1="40" x2="229.5" y2="40" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5,4"/>
+              <!-- 未折走部分 E-D-C-F -->
+              <polyline points="229.5,40 268,40 268,172 130.5,172" fill="none" stroke="#111827" stroke-width="1.8" stroke-linejoin="round"/>
+              <!-- 折后梯形 CB'FE: 实线 + 浅蓝半透明填充 -->
+              <polygon points="268,172 141.3,209.0 130.5,172 229.5,40" fill="rgba(37,99,235,0.14)" stroke="#1d4ed8" stroke-width="1.9" stroke-linejoin="round"/>
+              <!-- 对角线 AC 用细虚线连起，折痕 EF 加重 -->
+              <line x1="92" y1="40" x2="268" y2="172" stroke="#475569" stroke-width="1.2" stroke-dasharray="4,3"/>
+              <line x1="229.5" y1="40" x2="130.5" y2="172" stroke="#1d4ed8" stroke-width="2.2"/>
+              <!-- 中心 O(180,106) 垂直符号: OC方向(0.8,0.6), OE方向(0.6,-0.8) -->
+              <polyline points="184.8,99.6 191.2,104.4 186.4,110.8" fill="none" stroke="#dc2626" stroke-width="1.2"/>
+              <circle cx="92" cy="40" r="2.3" fill="#64748b"/>
+              <circle cx="92" cy="172" r="2.3" fill="#64748b"/>
+              <circle cx="268" cy="172" r="2.5" fill="#111827"/>
+              <circle cx="268" cy="40" r="2.5" fill="#111827"/>
+              <circle cx="229.5" cy="40" r="2.5" fill="#1d4ed8"/>
+              <circle cx="130.5" cy="172" r="2.5" fill="#1d4ed8"/>
+              <circle cx="141.3" cy="209.0" r="2.5" fill="#1d4ed8"/>
+              <circle cx="180" cy="106" r="2.2" fill="#dc2626"/>
+              <text x="79" y="36" class="rect-lbl3" style="fill:#64748b;">A</text>
+              <text x="78" y="185" class="rect-lbl3" style="fill:#64748b;">B</text>
+              <text x="275" y="185" class="rect-lbl3">C</text>
+              <text x="275" y="36" class="rect-lbl3">D</text>
+              <text x="225" y="29" class="rect-lbl3">E</text>
+              <text x="115" y="186" class="rect-lbl3">F</text>
+              <text x="145" y="222" class="rect-lbl3">B'</text>
+              <text x="165" y="114" class="rect-lbl3">O</text>
+            </svg>`
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. 应用状态与持久化
+    // =========================================================================
+    const STORAGE_KEY = 'junior_math_variant_tool_v1';
+
+    let state = {
+      customQuestions: [],
+      activeFilter: '全部',
+      // 左侧题库每道题当前预览的变式索引
+      bankPreviewIndex: {},
+      // 右侧试卷中的题目列表: [{ qid, variantIndex, score, blankSize: 'sm'|'md'|'lg' }]
+      paperItems: [
+        { qid: 'q-hand-in-hand', variantIndex: 0, score: 10, blankSize: 'md' },
+        { qid: 'q-parabola-arch', variantIndex: 0, score: 10, blankSize: 'md' },
+        { qid: 'q-rect-fold', variantIndex: 0, score: 10, blankSize: 'md' }
+      ],
+      paperMode: 'standard', // 'standard' | 'sheet'
+      figPosition: 'right',  // 'right' | 'bottom'
+      showAnswers: false
+    };
+
+    // 录入新题临时上传列表
+    let modalVariants = [];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.customQuestions)) {
+            state.customQuestions = parsed.customQuestions;
+          }
+          if (Array.isArray(parsed.paperItems) && parsed.paperItems.length > 0) {
+            state.paperItems = parsed.paperItems;
+          }
+        }
+      } catch (e) {
+        console.warn('读取本地存储失败，使用默认题库。', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          customQuestions: state.customQuestions,
+          paperItems: state.paperItems
+        }));
+      } catch (e) {
+        // 如果图片过大超出 localStorage 配额，不阻塞内存运行
+        console.warn('本地缓存容量受限：', e);
+      }
+    }
+
+    function getAllQuestions() {
+      return [...BUILTIN_QUESTIONS, ...state.customQuestions];
+    }
+
+    function findQuestionById(qid) {
+      return getAllQuestions().find(q => q.id === qid);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // 渲染图形（支持内联 SVG 或图片 DataURL）
+    function renderVariantVisual(variant) {
+      if (!variant) return '<div style="color:#94a3b8;font-size:12px;">暂无配图</div>';
+      if (variant.type === 'svg') {
+        return variant.content;
+      }
+      return `<img src="${variant.content}" alt="${escapeHtml(variant.label)}" />`;
+    }
+
+    // =========================================================================
+    // 3. 左侧题库渲染与交互
+    // =========================================================================
+    function renderFilters() {
+      const all = getAllQuestions();
+      const tagSet = new Set(['全部']);
+      all.forEach(q => {
+        if (q.grade) tagSet.add(q.grade);
+        (q.tags || []).forEach(t => tagSet.add(t));
+      });
+      if (state.customQuestions.length > 0) tagSet.add('老师自录');
+
+      const bar = document.getElementById('filterBar');
+      bar.innerHTML = Array.from(tagSet).map(tag => {
+        const active = state.activeFilter === tag ? 'active' : '';
+        return `<button class="filter-chip ${active}" onclick="setFilter('${escapeHtml(tag)}')">${escapeHtml(tag)}</button>`;
+      }).join('');
+    }
+
+    function setFilter(tag) {
+      state.activeFilter = tag;
+      renderFilters();
+      renderBankList();
+    }
+
+    function renderBankList() {
+      const all = getAllQuestions();
+      const filtered = all.filter(q => {
+        if (state.activeFilter === '全部') return true;
+        if (state.activeFilter === '老师自录') return !q.isBuiltin;
+        return q.grade === state.activeFilter || (q.tags || []).includes(state.activeFilter);
+      });
+
+      const listEl = document.getElementById('bankList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center;color:#64748b;padding:40px 16px;font-size:13px;">该分类下暂无题目，可点击右上角「+ 录入新题」添加。</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(q => {
+        const curIdx = state.bankPreviewIndex[q.id] || 0;
+        const safeIdx = Math.min(curIdx, Math.max(0, q.variants.length - 1));
+        const curVar = q.variants[safeIdx];
+        const inPaper = state.paperItems.some(item => item.qid === q.id);
+
+        const tagsHtml = `
+          <span class="q-tag grade">${escapeHtml(q.grade || '初中')}</span>
+          ${(q.tags || []).map(t => `<span class="q-tag">${escapeHtml(t)}</span>`).join('')}
+          ${!q.isBuiltin ? '<span class="q-tag custom">自录</span>' : ''}
+        `;
+
+        const varTabsHtml = q.variants.length > 0
+          ? `<div class="variant-tabs">
+              ${q.variants.map((v, idx) => `
+                <button class="var-pill ${idx === safeIdx ? 'active' : ''}" onclick="switchBankVariant('${q.id}', ${idx})">
+                  ${escapeHtml(v.label || ('变式图 ' + (idx + 1)))}
+                </button>
+              `).join('')}
+            </div>`
+          : '';
+
+        const figHtml = q.variants.length > 0
+          ? `<div class="fig-preview-box">
+              ${renderVariantVisual(curVar)}
+              ${curVar.caption ? `<div class="fig-note">${escapeHtml(curVar.caption)}</div>` : ''}
+            </div>`
+          : `<div style="font-size:12px;color:#94a3b8;padding:8px 0;">（本题暂无配图）</div>`;
+
+        return `
+          <div class="bank-card">
+            <div class="bank-card-head">
+              <div class="tag-row">${tagsHtml}</div>
+              <span class="q-score-badge">默认 ${q.score} 分</span>
+            </div>
+            <div class="bank-stem">${q.stem}</div>
+            ${varTabsHtml}
+            ${figHtml}
+            <div class="bank-card-foot">
+              <button class="btn-add-paper ${inPaper ? 'in-paper' : ''}" onclick="togglePaperItem('${q.id}')">
+                ${inPaper ? '✓ 已在右侧试卷中（点击移出）' : '+ 加入右侧试卷'}
+              </button>
+              ${!q.isBuiltin ? `<button class="btn-icon-del" onclick="deleteCustomQuestion('${q.id}')" title="删除该自录题目">删除</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchBankVariant(qid, idx) {
+      state.bankPreviewIndex[qid] = idx;
+      renderBankList();
+    }
+
+    function togglePaperItem(qid) {
+      const existIdx = state.paperItems.findIndex(item => item.qid === qid);
+      if (existIdx >= 0) {
+        state.paperItems.splice(existIdx, 1);
+        showToast('已从试卷中移出');
+      } else {
+        const q = findQuestionById(qid);
+        if (!q) return;
+        const previewIdx = state.bankPreviewIndex[qid] || 0;
+        state.paperItems.push({
+          qid,
+          variantIndex: previewIdx,
+          score: q.score || 10,
+          blankSize: 'md'
+        });
+        showToast('已加入右侧试卷');
+      }
+      saveState();
+      renderBankList();
+      renderPaper();
+    }
+
+    function deleteCustomQuestion(qid) {
+      if (!confirm('确定从题库中删除这道自录题目吗？')) return;
+      state.customQuestions = state.customQuestions.filter(q => q.id !== qid);
+      state.paperItems = state.paperItems.filter(item => item.qid !== qid);
+      saveState();
+      renderFilters();
+      renderBankList();
+      renderPaper();
+      showToast('已删除自录题目');
+    }
+
+    // =========================================================================
+    // 4. 右侧 A4 考卷 / 答题卡双模式渲染与编辑
+    // =========================================================================
+    function setPaperMode(mode) {
+      state.paperMode = mode;
+      document.getElementById('modeStdBtn').classList.toggle('active', mode === 'standard');
+      document.getElementById('modeSheetBtn').classList.toggle('active', mode === 'sheet');
+      document.getElementById('figPosGroup').style.display = mode === 'standard' ? 'inline-flex' : 'none';
+      renderPaper();
+    }
+
+    function setFigPosition(pos) {
+      state.figPosition = pos;
+      document.getElementById('posRightBtn').classList.toggle('active', pos === 'right');
+      document.getElementById('posBottomBtn').classList.toggle('active', pos === 'bottom');
+      renderPaper();
+    }
+
+    function toggleAnswers() {
+      state.showAnswers = !state.showAnswers;
+      const btn = document.getElementById('toggleAnsBtn');
+      const txt = document.getElementById('ansText');
+      btn.classList.toggle('active-toggle', state.showAnswers);
+      txt.textContent = state.showAnswers ? '隐藏答案解析' : '显示答案解析';
+      renderPaper();
+    }
+
+    function updatePaperStats() {
+      const count = state.paperItems.length;
+      const total = state.paperItems.reduce((sum, item) => sum + (Number(item.score) || 0), 0);
+      document.getElementById('paperStatsPill').textContent = `已选 ${count} 题 · 共 ${total} 分`;
+      const metaScore = document.getElementById('metaTotalScore');
+      if (metaScore) metaScore.textContent = total;
+    }
+
+    function renderPaper() {
+      updatePaperStats();
+      const bodyEl = document.getElementById('paperBody');
+
+      if (state.paperItems.length === 0) {
+        bodyEl.innerHTML = `
+          <div class="paper-empty">
+            <div style="font-size:16px;font-weight:600;margin-bottom:6px;">右侧试卷当前为空</div>
+            <div style="font-size:13px;">请在左侧题库点击「+ 加入右侧试卷」开始组卷，或点击「+ 录入新题」添加自定义题目。</div>
+          </div>
+        `;
+        return;
+      }
+
+      bodyEl.innerHTML = state.paperItems.map((item, idx) => {
+        const q = findQuestionById(item.qid);
+        if (!q) return '';
+        const vIdx = Math.min(item.variantIndex || 0, Math.max(0, q.variants.length - 1));
+        const curVar = q.variants[vIdx];
+
+        const varSwitcherHtml = q.variants.map((v, i) => `
+          <button class="tb-mini-btn ${i === vIdx ? 'active' : ''}" onclick="switchPaperVariant(${idx}, ${i})">
+            图${i + 1}
+          </button>
+        `).join('');
+
+        const toolbarHtml = `
+          <div class="q-toolbar">
+            <div class="q-toolbar-left">
+              <strong style="color:#1e293b;">第 ${idx + 1} 题</strong>
+              ${q.variants.length > 0 ? `<span style="color:#64748b;">变式：</span>${varSwitcherHtml}` : ''}
+              <span style="color:#64748b;margin-left:4px;">留白：</span>
+              <button class="tb-mini-btn ${item.blankSize === 'sm' ? 'active' : ''}" onclick="setBlankSize(${idx}, 'sm')">小</button>
+              <button class="tb-mini-btn ${item.blankSize === 'md' ? 'active' : ''}" onclick="setBlankSize(${idx}, 'md')">中</button>
+              <button class="tb-mini-btn ${item.blankSize === 'lg' ? 'active' : ''}" onclick="setBlankSize(${idx}, 'lg')">大</button>
+              <span style="color:#64748b;margin-left:4px;">分值：</span>
+              <input type="number" class="score-input" min="1" max="50" value="${item.score}" onchange="setItemScore(${idx}, this.value)" />
+            </div>
+            <div class="q-toolbar-right">
+              <button class="tb-mini-btn" onclick="movePaperItem(${idx}, -1)" ${idx === 0 ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''}>↑ 上移</button>
+              <button class="tb-mini-btn" onclick="movePaperItem(${idx}, 1)" ${idx === state.paperItems.length - 1 ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''}>↓ 下移</button>
+              <button class="tb-mini-btn danger" onclick="removePaperItem(${idx})">移出</button>
+            </div>
+          </div>
+        `;
+
+        const answerHtml = state.showAnswers && q.answer
+          ? `<div class="answer-box">${q.answer}</div>`
+          : '';
+
+        if (state.paperMode === 'standard') {
+          const figBlock = curVar ? `
+            <div class="std-q-fig">
+              ${renderVariantVisual(curVar)}
+              ${curVar.caption ? `<div class="paper-fig-caption">${escapeHtml(curVar.caption)}</div>` : ''}
+            </div>
+          ` : '';
+
+          const blankClass = `blank-${item.blankSize || 'md'}`;
+          return `
+            <article class="paper-q-item">
+              ${toolbarHtml}
+              <div class="std-q-body">
+                <div class="std-q-row ${state.figPosition === 'bottom' ? 'fig-bottom' : ''}">
+                  <div class="std-q-text">
+                    <span class="q-num-label">${idx + 1}.（${item.score} 分）</span>${q.stem}
+                  </div>
+                  ${figBlock}
+                </div>
+                ${answerHtml}
+                <div class="blank-space ${blankClass}"></div>
+              </div>
+            </article>
+          `;
+        } else {
+          // 答题卡方框模式
+          const sheetSizeClass = `sheet-${item.blankSize || 'md'}`;
+          const figCellHtml = curVar ? `
+            <div class="sheet-fig-cell">
+              ${renderVariantVisual(curVar)}
+              ${curVar.caption ? `<div class="paper-fig-caption" style="text-align:center;">${escapeHtml(curVar.caption)}</div>` : ''}
+            </div>
+          ` : `<div class="sheet-fig-cell" style="color:#94a3b8;font-size:12px;">（本题无配图）</div>`;
+
+          return `
+            <article class="paper-q-item">
+              ${toolbarHtml}
+              <div class="sheet-box ${sheetSizeClass}">
+                <div class="sheet-box-head">
+                  <span>第 ${idx + 1} 题（本题满分 ${item.score} 分）</span>
+                  <span style="font-weight:400;font-size:12px;">得分：_______</span>
+                </div>
+                <div class="sheet-box-grid">
+                  <div class="sheet-write-area">
+                    <div class="sheet-stem-mini">${q.stem}</div>
+                    ${answerHtml}
+                    <div class="sheet-lines"></div>
+                  </div>
+                  ${figCellHtml}
+                </div>
+              </div>
+            </article>
+          `;
+        }
+      }).join('');
+    }
+
+    function switchPaperVariant(paperIdx, varIdx) {
+      if (!state.paperItems[paperIdx]) return;
+      state.paperItems[paperIdx].variantIndex = varIdx;
+      saveState();
+      renderPaper();
+    }
+
+    function setBlankSize(paperIdx, size) {
+      if (!state.paperItems[paperIdx]) return;
+      state.paperItems[paperIdx].blankSize = size;
+      saveState();
+      renderPaper();
+    }
+
+    function setItemScore(paperIdx, val) {
+      if (!state.paperItems[paperIdx]) return;
+      const num = Math.max(1, Math.min(50, parseInt(val, 10) || 10));
+      state.paperItems[paperIdx].score = num;
+      saveState();
+      renderPaper();
+    }
+
+    function movePaperItem(paperIdx, delta) {
+      const target = paperIdx + delta;
+      if (target < 0 || target >= state.paperItems.length) return;
+      const arr = state.paperItems;
+      [arr[paperIdx], arr[target]] = [arr[target], arr[paperIdx]];
+      saveState();
+      renderPaper();
+    }
+
+    function removePaperItem(paperIdx) {
+      state.paperItems.splice(paperIdx, 1);
+      saveState();
+      renderBankList();
+      renderPaper();
+      showToast('已移出试卷');
+    }
+
+    // =========================================================================
+    // 5. 「+ 录入新题」面板逻辑（Ctrl+V 截图 / 拖拽 / 选图 / SVG 代码）
+    // =========================================================================
+    const defaultVariantLabels = ['基础图', '变式一', '变式二', '变式三', '变式四'];
+
+    function openNewModal() {
+      modalVariants = [];
+      document.getElementById('newStem').value = '';
+      document.getElementById('newAnswer').value = '';
+      document.getElementById('svgPastePanel').classList.remove('open');
+      renderUploadedList();
+      document.getElementById('newModal').classList.add('open');
+    }
+
+    function closeNewModal() {
+      document.getElementById('newModal').classList.remove('open');
+    }
+
+    function toggleSvgPaste() {
+      document.getElementById('svgPastePanel').classList.toggle('open');
+    }
+
+    function addSvgFromCode() {
+      const code = document.getElementById('svgCodeInput').value.trim();
+      if (!code || !code.toLowerCase().includes('<svg')) {
+        showToast('请粘贴有效的 <svg>...</svg> 代码');
+        return;
+      }
+      const label = defaultVariantLabels[modalVariants.length] || `变式图 ${modalVariants.length + 1}`;
+      modalVariants.push({
+        label,
+        caption: '',
+        type: 'svg',
+        content: code
+      });
+      document.getElementById('svgCodeInput').value = '';
+      document.getElementById('svgPastePanel').classList.remove('open');
+      renderUploadedList();
+      showToast('已添加 SVG 变式图');
+    }
+
+    function readFileAsVariant(file) {
+      if (!file) return;
+      if (file.name && file.name.toLowerCase().endsWith('.svg')) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const text = String(e.target.result || '');
+          if (text.toLowerCase().includes('<svg')) {
+            const label = defaultVariantLabels[modalVariants.length] || `变式图 ${modalVariants.length + 1}`;
+            modalVariants.push({ label, caption: '', type: 'svg', content: text });
+            renderUploadedList();
+            showToast(`已导入 SVG：${file.name}`);
+          }
+        };
+        reader.readAsText(file, 'UTF-8');
+        return;
+      }
+
+      if (file.type && file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const label = defaultVariantLabels[modalVariants.length] || `变式图 ${modalVariants.length + 1}`;
+          modalVariants.push({
+            label,
+            caption: '',
+            type: 'image',
+            content: e.target.result
+          });
+          renderUploadedList();
+          showToast('已添加图片变式图');
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function renderUploadedList() {
+      const container = document.getElementById('uploadedList');
+      if (modalVariants.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = modalVariants.map((v, idx) => `
+        <div class="uploaded-item">
+          <div class="uploaded-thumb">
+            ${v.type === 'svg' ? v.content : `<img src="${v.content}" alt="图${idx + 1}" />`}
+          </div>
+          <input type="text" value="${escapeHtml(v.label)}" placeholder="变式名称（如：基础图）" oninput="modalVariants[${idx}].label = this.value" />
+          <input type="text" value="${escapeHtml(v.caption)}" placeholder="图注/设问提示（选填）" oninput="modalVariants[${idx}].caption = this.value" />
+          <div class="uploaded-ops">
+            <div>
+              <button type="button" class="tb-mini-btn" onclick="moveModalVar(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>←</button>
+              <button type="button" class="tb-mini-btn" onclick="moveModalVar(${idx}, 1)" ${idx === modalVariants.length - 1 ? 'disabled' : ''}>→</button>
+            </div>
+            <button type="button" class="tb-mini-btn danger" onclick="removeModalVar(${idx})">删除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function moveModalVar(idx, delta) {
+      const target = idx + delta;
+      if (target < 0 || target >= modalVariants.length) return;
+      [modalVariants[idx], modalVariants[target]] = [modalVariants[target], modalVariants[idx]];
+      renderUploadedList();
+    }
+
+    function removeModalVar(idx) {
+      modalVariants.splice(idx, 1);
+      renderUploadedList();
+    }
+
+    function saveNewQuestion() {
+      const grade = document.getElementById('newGrade').value.trim() || '初中';
+      const tagsRaw = document.getElementById('newTags').value.trim();
+      const tags = tagsRaw ? tagsRaw.split(/[\s,，、]+/).filter(Boolean) : ['自定义'];
+      const score = Math.max(1, Math.min(50, parseInt(document.getElementById('newScore').value, 10) || 10));
+      const stemRaw = document.getElementById('newStem').value.trim();
+      const answerRaw = document.getElementById('newAnswer').value.trim();
+
+      if (!stemRaw) {
+        showToast('请先填写题干内容');
+        document.getElementById('newStem').focus();
+        return;
+      }
+
+      const stemHtml = escapeHtml(stemRaw).replace(/\n/g, '<br>');
+      const answerHtml = answerRaw
+        ? `<strong>【参考答案与解析】</strong><br>${escapeHtml(answerRaw).replace(/\n/g, '<br>')}`
+        : '';
+
+      const newQ = {
+        id: 'q-custom-' + Date.now(),
+        grade,
+        tags,
+        score,
+        isBuiltin: false,
+        stem: stemHtml,
+        answer: answerHtml,
+        variants: modalVariants.map((v, i) => ({
+          label: (v.label || '').trim() || `变式图 ${i + 1}`,
+          caption: (v.caption || '').trim(),
+          type: v.type,
+          content: v.content
+        }))
+      };
+
+      state.customQuestions.unshift(newQ);
+      state.activeFilter = '全部';
+      saveState();
+      closeNewModal();
+      renderFilters();
+      renderBankList();
+      showToast('新题已保存至题库，可直接加入试卷！');
+    }
+
+    // 绑定拖拽、选图、全局粘贴 Ctrl+V
+    function setupUploadListeners() {
+      const fileInput = document.getElementById('fileInput');
+      const dropZone = document.getElementById('dropZone');
+      const modal = document.getElementById('newModal');
+
+      fileInput.addEventListener('change', e => {
+        Array.from(e.target.files || []).forEach(readFileAsVariant);
+        e.target.value = '';
+      });
+
+      dropZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+      });
+
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('dragover');
+      });
+
+      dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        Array.from(e.dataTransfer.files || []).forEach(readFileAsVariant);
+      });
+
+      // 当录入弹窗打开时，捕获 Ctrl+V 剪贴板图片（支持多张）
+      document.addEventListener('paste', e => {
+        if (!modal.classList.contains('open')) return;
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        let foundImage = false;
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          if (item.type && item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) {
+              readFileAsVariant(file);
+              foundImage = true;
+            }
+          }
+        }
+        if (foundImage) {
+          e.preventDefault();
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. 初始化
+    // =========================================================================
+    function switchMobileTab(tab) {
+      const ws = document.getElementById('mainWorkspace');
+      const b1 = document.getElementById('mTabBank');
+      const b2 = document.getElementById('mTabPaper');
+      if (ws) ws.setAttribute('data-mobile-tab', tab);
+      if (b1) b1.classList.toggle('active', tab === 'bank');
+      if (b2) b2.classList.toggle('active', tab === 'paper');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    (function init() {
+      loadState();
+      setupUploadListeners();
+      renderFilters();
+      renderBankList();
+      renderPaper();
+    })();
+  </script>
+</body>
+</html>
